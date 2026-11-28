@@ -308,7 +308,7 @@ input:focus,textarea:focus{border-color:var(--mint)}
       <p class="note">Si necesitás una mano: Línea 141 de Sedronar, gratuita, anónima y las 24 horas. Atienden consultas por marihuana.</p>
       <div class="backup">
         <h3 style="font-size:19px;margin:14px 0 4px">Copia de seguridad</h3>
-        <p class="note" style="margin:0 0 10px">Un toque y se guarda en Descargas un archivo que <b>es tu app con todos tus datos</b>. Si cambiás de celu o se borra algo, abrís ese archivo y seguís donde estabas.</p>
+        <p class="note" style="margin:0 0 10px">Un toque y guardás un archivo que <b>es tu app con todos tus datos</b>. En iPhone se abre el menú de compartir: elegí “Guardar en Archivos” o mandátelo por WhatsApp. Si cambiás de celu o se borra algo, abrís ese archivo y seguís donde estabas.</p>
         <div class="row" style="flex-wrap:wrap;margin-top:0"><button type="button" id="bkSave">Guardar copia</button><button type="button" id="bkOpen" class="ghost">Recuperar una copia</button></div>
         <input type="file" id="bkFile" accept=".html,.htm,.json,text/html,application/json" hidden>
         <p class="note" id="bkLast" style="margin:8px 0 0"></p>
@@ -520,10 +520,12 @@ function appFile(){const doc=PRISTINE.cloneNode(true);
   return '<!DOCTYPE html>\n'+doc.outerHTML}
 let dl=null;
 async function saveCopy(){const name='dias-sin-humo-'+t0+'.html',html=appFile();
-  try{if(dl){await dl.save({filename:name,data:html})}
+  try{let file=null;try{file=new File([html],name,{type:'text/html'})}catch(e){}
+    if(dl){await dl.save({filename:name,data:html})}
+    else if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia de Días sin humo'})}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
-    S.lastBackup=Date.now();save();render();toast('Copia guardada en Descargas: '+name)}
-  catch(e){toast('No se guardó la copia. Probá de nuevo.')}}
+    S.lastBackup=Date.now();save();render();toast('Copia guardada: '+name)}
+  catch(e){toast(e&&e.name==='AbortError'?'No se guardó la copia.':'No se guardó la copia. Probá de nuevo.')}}
 document.getElementById('bkSave').addEventListener('click',saveCopy);
 document.getElementById('nudge').addEventListener('click',saveCopy);
 document.getElementById('bkOpen').addEventListener('click',()=>document.getElementById('bkFile').click());
@@ -534,6 +536,8 @@ document.getElementById('bkFile').addEventListener('change',async e=>{const f=e.
     const keep={};for(const k of Object.keys(d.marks))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&(d.marks[k]==='x'||d.marks[k]==='s'))keep[k]=d.marks[k];
     S=Object.assign(S,d,{marks:keep,reasons:Array.isArray(d.reasons)?d.reasons.map(String).slice(0,30):S.reasons});fix();save();render();toast('¡Listo! Recuperaste tu copia.')}
   catch(err){toast('Ese archivo no tiene una copia de Días sin humo.')}});
+document.getElementById('dockMark').addEventListener('click',()=>document.getElementById('markToday').click());
+document.getElementById('dockSos').addEventListener('click',()=>document.getElementById('sosBtn').click());
 // SOS
 const modal=document.getElementById('modal'),br=document.getElementById('breath');let bT=null,tipI=0;
 function newTip(){tipI=(tipI+1+Math.floor(Math.random()*(TIPS.length-1)))%TIPS.length;document.getElementById('tip').textContent=TIPS[tipI]}
